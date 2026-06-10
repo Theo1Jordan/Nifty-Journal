@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nifty Chart Journal</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Bebas+Neue&display=swap');
+
+  :root {
+    --bg: #080809;
+    --surface: #0f0f12;
+    --surface2: #141418;
+    --border: #1c1c24;
+    --border2: #26262f;
+    --accent: #c8fb50;
+    --text: #ccccd8;
+    --text-dim: #5a5a6e;
+    --text-muted: #28282f;
+    --vix-low: #00ff88;
+    --vix-normal: #00d4ff;
+    --vix-high: #ffaa00;
+    --vix-danger: #ff4d6a;
+  }
+
+  body.light {
+    --bg: #f5f5f0;
+    --surface: #ffffff;
+    --surface2: #eeeeea;
+    --border: #dcdcd4;
+    --border2: #c8c8be;
+    --accent: #5a8a00;
+    --text: #1a1a22;
+    --text-dim: #6a6a7a;
+    --text-muted: #b0b0a8;
+    --vix-low: #00a85a;
+    --vix-normal: #0088bb;
+    --vix-high: #cc8800;
+    --vix-danger: #dd2244;
+  }
+
+  body.light .brand { color: #111 !important; }
+  body.light .slot-plus, body.light .slot-hint { color: var(--text-muted); }
+  body.light .week-stats-bar { background: #e8e8e4; }
+  body.light .search-input { background: #fff; color: #1a1a22; }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 1.5rem 1rem 5rem;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  /* HEADER */
+  .header {
+    max-width: 1400px;
+    margin: 0 auto 1.2rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .brand {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 0.08em;
+    color: #fff;
+    line-height: 1;
+  }
+  .brand span { color: var(--accent); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .status {
+    font-size: 0.76rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .status.synced { color: var(--vix-low); }
+  .status.syncing { color: var(--vix-high); }
+  .status.error { color: var(--vix-danger); }
+
+  /* STREAK BADGE */
+  .streak-badge {
+    font-size: 0.76rem;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    border: 1px solid var(--accent);
+    padding: 0.25rem 0.5rem;
+    border-radius: 20px;
+    opacity: 0.8;
+  }
+
+  /* CONTROLS */
+  .controls {
+    max-width: 1400px;
+    margin: 0 auto 1rem;
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .search-input {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.80rem;
+    padding: 0.45rem 0.8rem;
+    border-radius: 2px;
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    letter-spacing: 0.05em;
+    width: 180px;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--text-muted); }
+
+  .filter-select {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.80rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 2px;
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    color: var(--text-dim);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.80rem;
+    padding: 0.5rem 1rem;
+    border-radius: 2px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: all 0.15s;
+    border: 1px solid var(--border2);
+  }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 500; }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-ghost { background: transparent; color: var(--text-dim); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+
+  .theme-toggle {
+    background: transparent;
+    border: 1px solid var(--border2);
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.80rem;
+    padding: 0.45rem 0.8rem;
+    border-radius: 2px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: all 0.15s;
+  }
+  .theme-toggle:hover { color: var(--text); border-color: var(--accent); }
+
+  /* GRID WRAPPER */
+  .grid-wrapper { max-width: 1400px; margin: 0 auto; overflow-x: auto; }
+  .grid-container { min-width: 860px; }
+
+  /* DAY HEADERS */
+  .day-headers {
+    display: grid;
+    grid-template-columns: 52px repeat(5, 1fr);
+    gap: 3px;
+    margin-bottom: 3px;
+  }
+  .day-header {
+    text-align: center;
+    padding: 0.6rem 0.4rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+  }
+
+  /* WEEK ROW */
+  .week-row {
+    display: grid;
+    grid-template-columns: 52px repeat(5, 1fr);
+    gap: 3px;
+    margin-bottom: 3px;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* WEEK STATS BAR */
+  .week-stats-bar {
+    grid-column: 1 / -1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 0.4rem 0.8rem;
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 3px;
+  }
+  .week-stat { display: flex; gap: 0.4rem; align-items: center; }
+  .week-stat-label { color: var(--text-muted); text-transform: uppercase; }
+  .week-stat-val { color: var(--text); font-weight: 500; }
+  .week-note-row {
+    grid-column: 1 / -1;
+    margin-bottom: 3px;
+  }
+  .week-note-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    padding: 0.45rem 0.8rem;
+    outline: none;
+    letter-spacing: 0.04em;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .week-note-input:focus { border-color: var(--accent); color: var(--text); }
+  .week-note-input::placeholder { color: var(--text-muted); font-style: italic; }
+
+  /* WEEK LABEL */
+  .week-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 0.4rem 0.2rem;
+    gap: 0.4rem;
+    position: relative;
+  }
+  .week-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .week-complete-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .week-complete-dot.active { opacity: 1; }
+  .week-delete {
+    background: none; border: none;
+    color: var(--text-muted); cursor: pointer;
+    font-size: 0.6rem; padding: 0.2rem;
+    transition: color 0.15s;
+    position: absolute; bottom: 4px;
+  }
+  .week-delete:hover { color: var(--vix-danger); }
+
+  /* DAY CELL */
+  .day-cell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 0.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+  .day-cell:hover { border-color: var(--border2); }
+  .day-cell.no-trade { opacity: 0.35; }
+
+  /* CHART SLOT */
+  .chart-slot {
+    position: relative;
+    background: var(--surface2);
+    border: 1px dashed var(--border2);
+    border-radius: 2px;
+    aspect-ratio: 16/10;
+    cursor: pointer;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0.3rem;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .chart-slot:hover { border-color: var(--accent); background: #141418; }
+  .chart-slot.filled { border-style: solid; border-color: var(--border2); }
+  .chart-slot.filled:hover { border-color: var(--accent); }
+  .chart-slot img {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transition: transform 0.2s;
+  }
+  .chart-slot.filled:hover img { transform: scale(1.02); }
+  .chart-slot input[type="file"] {
+    position: absolute; inset: 0;
+    opacity: 0; cursor: pointer;
+    width: 100%; height: 100%;
+  }
+  .slot-placeholder {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 0.2rem;
+    pointer-events: none;
+  }
+  .slot-plus { font-size: 1.2rem; color: var(--text-muted); line-height: 1; }
+  .slot-hint { font-size: 0.78rem; color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase; }
+
+  .remove-img {
+    position: absolute; top: 3px; right: 3px;
+    width: 18px; height: 18px;
+    background: rgba(255,77,106,0.85);
+    border: none; border-radius: 50%;
+    color: #fff; font-size: 0.78rem;
+    cursor: pointer; display: none;
+    align-items: center; justify-content: center;
+    z-index: 10; line-height: 1;
+    transition: background 0.15s;
+  }
+  .chart-slot.filled:hover .remove-img { display: flex; }
+  .remove-img:hover { background: var(--vix-danger); }
+
+  /* VIX ROW */
+  .vix-row { display: flex; align-items: center; gap: 0.4rem; }
+  .vix-label { font-size: 0.70rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; flex-shrink: 0; }
+  .vix-input {
+    background: transparent; border: none;
+    border-bottom: 1px solid var(--border2);
+    color: var(--text); font-family: 'DM Mono', monospace;
+    font-size: 0.85rem; width: 50px; outline: none;
+    padding: 0.1rem 0; transition: border-color 0.2s;
+  }
+  .vix-input:focus { border-bottom-color: var(--accent); }
+  .vix-badge {
+    font-size: 0.78rem; padding: 0.1rem 0.35rem;
+    border-radius: 20px; letter-spacing: 0.06em;
+    text-transform: uppercase; font-weight: 500; margin-left: auto;
+  }
+  .vix-low { background: rgba(0,255,136,0.1); color: var(--vix-low); }
+  .vix-normal { background: rgba(0,212,255,0.1); color: var(--vix-normal); }
+  .vix-high { background: rgba(255,170,0,0.1); color: var(--vix-high); }
+  .vix-danger { background: rgba(255,77,106,0.1); color: var(--vix-danger); }
+
+  /* RESULT TAG */
+  .result-row { display: flex; gap: 0.25rem; }
+  .result-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.76rem; padding: 0.15rem 0.4rem;
+    border-radius: 20px; border: 1px solid var(--border2);
+    background: transparent; color: var(--text-muted);
+    cursor: pointer; letter-spacing: 0.05em;
+    text-transform: uppercase; transition: all 0.15s;
+  }
+  .result-btn:hover { color: var(--text); }
+  .result-btn.active-profit { background: rgba(0,255,136,0.12); color: var(--vix-low); border-color: var(--vix-low); }
+  .result-btn.active-loss { background: rgba(255,77,106,0.12); color: var(--vix-danger); border-color: var(--vix-danger); }
+  .result-btn.active-be { background: rgba(0,212,255,0.12); color: var(--vix-normal); border-color: var(--vix-normal); }
+
+  /* NOTE */
+  .note-input {
+    background: transparent; border: none;
+    border-bottom: 1px solid transparent;
+    color: var(--text-dim); font-family: 'DM Mono', monospace;
+    font-size: 0.76rem; width: 100%; outline: none;
+    padding: 0.1rem 0; transition: border-color 0.2s, color 0.2s;
+    font-style: italic;
+  }
+  .note-input:focus { border-bottom-color: var(--border2); color: var(--text); }
+  .note-input::placeholder { color: var(--text-muted); font-style: italic; }
+
+  /* NO TRADE */
+  .no-trade-btn {
+    position: absolute; top: 3px; right: 3px;
+    font-size: 0.76rem; background: none;
+    border: 1px solid var(--border); color: var(--text-muted);
+    padding: 0.1rem 0.3rem; border-radius: 2px;
+    cursor: pointer; letter-spacing: 0.05em;
+    text-transform: uppercase; transition: all 0.15s; z-index: 2;
+  }
+  .no-trade-btn:hover { color: var(--text-dim); }
+  .day-cell.no-trade .no-trade-btn { color: var(--vix-danger); border-color: rgba(255,77,106,0.3); background: rgba(255,77,106,0.05); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    min-width: 860px; text-align: center;
+    padding: 5rem 2rem; color: var(--text-muted);
+    border: 1px dashed var(--border); border-radius: 3px;
+  }
+  .empty-big {
+    font-family: 'Bebas Neue', sans-serif; font-size: 4rem;
+    color: var(--border2); display: block;
+    margin-bottom: 0.5rem; letter-spacing: 0.1em;
+  }
+  .empty-sub { font-size: 0.85rem; letter-spacing: 0.1em; }
+
+  /* LIGHTBOX */
+  .lightbox {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.95); z-index: 1000;
+    align-items: center; justify-content: center; padding: 1.5rem;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 92vh; border-radius: 2px; box-shadow: 0 0 80px rgba(0,0,0,0.9); }
+  .lightbox-close {
+    position: fixed; top: 1rem; right: 1rem;
+    background: var(--surface); border: 1px solid var(--border2);
+    color: var(--text); font-family: 'DM Mono', monospace;
+    font-size: 0.7rem; padding: 0.4rem 0.8rem;
+    cursor: pointer; border-radius: 2px; letter-spacing: 0.05em;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 1.5rem; left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--surface); border: 1px solid var(--accent);
+    color: var(--accent); padding: 0.6rem 1.2rem;
+    font-size: 0.7rem; border-radius: 2px;
+    opacity: 0; transition: all 0.3s;
+    pointer-events: none; letter-spacing: 0.08em;
+    white-space: nowrap; z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* LOADING */
+  .loading {
+    text-align: center; padding: 3rem;
+    color: var(--text-dim); font-size: 0.85rem;
+    letter-spacing: 0.1em; min-width: 860px;
+  }
+
+  /* KEYBOARD HINT */
+  .kb-hint {
+    font-size: 0.85rem; color: var(--text-muted);
+    letter-spacing: 0.06em; align-self: center; margin-left: auto;
+  }
+
+  /* MOBILE */
+  @media (max-width: 700px) {
+    body { padding: 1rem 0.5rem 5rem; }
+    .brand { font-size: 1.3rem; }
+    .grid-wrapper { overflow-x: unset; }
+    .grid-container { min-width: unset; }
+    .day-headers { display: none; }
+    .week-row {
+      display: flex; flex-direction: column;
+      border: 1px solid var(--border); border-radius: 4px;
+      margin-bottom: 1rem; overflow: hidden;
+    }
+    .week-label {
+      flex-direction: row; justify-content: flex-start;
+      padding: 0.5rem 0.8rem; gap: 0.8rem;
+      border-radius: 0; border: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .week-num { font-size: 1.1rem; }
+    .week-delete { position: static; margin-left: auto; }
+    .week-stats-bar { border-radius: 0; border-left: none; border-right: none; }
+    .week-note-row { padding: 0 0.5rem; }
+    .week-note-input { border-radius: 0; border-left: none; border-right: none; }
+    .day-cell {
+      border-radius: 0; border-left: none; border-right: none;
+      border-top: none;
+    }
+    .day-cell::before {
+      content: attr(data-day);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 0.75rem; letter-spacing: 0.1em;
+      color: var(--text-dim); margin-bottom: 0.1rem;
+    }
+    .chart-slot { aspect-ratio: 16/7; }
+    .controls { gap: 0.4rem; }
+    .search-input { width: 140px; }
+    .kb-hint { display: none; }
+    .header-right { gap: 0.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="brand">NIFTY <span>CHART</span> JOURNAL</div>
+  <div class="header-right">
+    <span class="status" id="sync-status">Ready</span>
+    <span class="streak-badge" id="streak-badge" style="display:none"></span>
+    <button class="theme-toggle" id="theme-btn" onclick="toggleTheme()">☀ Light</button>
+    <button class="btn btn-ghost" onclick="exportPDF()">⬇ PDF</button>
+    <button class="btn btn-primary" onclick="addWeek()">+ Add Week</button>
+    <button class="btn btn-ghost" onclick="openSettings()">⚙ Keys</button>
+    <button class="btn btn-ghost" onclick="loadFromSheets()">↓ Sync</button>
+  </div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <input type="text" class="search-input" id="search-input"
+    placeholder="Search notes..." oninput="applyFilters()">
+  <select class="filter-select" id="filter-vix" onchange="applyFilters()">
+    <option value="">All VIX</option>
+    <option value="calm">Calm (&lt;14)</option>
+    <option value="normal">Normal (14-17)</option>
+    <option value="high">High (17-20)</option>
+    <option value="danger">Danger (20+)</option>
+  </select>
+  <select class="filter-select" id="filter-result" onchange="applyFilters()">
+    <option value="">All Results</option>
+    <option value="profit">Profit days</option>
+    <option value="loss">Loss days</option>
+    <option value="be">Breakeven days</option>
+  </select>
+  <span class="kb-hint">Tab between cells · Esc to close image</span>
+</div>
+
+<!-- GRID -->
+<div class="grid-wrapper">
+  <div class="grid-container">
+    <div class="day-headers">
+      <div></div>
+      <div class="day-header">Mon</div>
+      <div class="day-header">Tue</div>
+      <div class="day-header">Wed</div>
+      <div class="day-header">Thu</div>
+      <div class="day-header">Fri</div>
+    </div>
+    <div id="weeks-container">
+      <div class="loading" id="loading-state">Loading from Google Sheets...</div>
+    </div>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕ Close</button>
+  <img id="lightbox-img" src="" alt="">
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // Keys are stored in localStorage — never hardcoded in the file
+  function getKey(storageKey, label, hint) {
+    let val = localStorage.getItem(storageKey);
+    if (!val) {
+      val = prompt(`Enter your ${label}:\n(${hint})`);
+      if (val && val.trim()) localStorage.setItem(storageKey, val.trim());
+    }
+    return val ? val.trim() : '';
+  }
+  const SCRIPT_URL = localStorage.getItem('ncj_script_url') || '';
+  const IMGBB_API_KEY = localStorage.getItem('ncj_imgbb_key') || '';
+  const DAYS = ['Mon','Tue','Wed','Thu','Fri'];
+
+  let weeks = [];
+  let weekCount = 0;
+  let saveTimeout = null;
+
+  // ── INIT ──
+  window.addEventListener('load', () => {
+    applyThemeOnLoad();
+    const local = localStorage.getItem('ncj_weeks');
+    if (local) {
+      try {
+        weeks = JSON.parse(local);
+        weekCount = weeks.length;
+        renderWeeks();
+      } catch(e) {}
+    }
+    loadFromSheets();
+  });
+
+  // ── LOAD FROM SHEETS ──
+  async function loadFromSheets() {
+    const scriptUrl = localStorage.getItem('ncj_script_url') || getKey('ncj_script_url', 'Google Apps Script URL', 'Deploy your Apps Script and paste the URL here');
+    if (!scriptUrl) { setStatus('error', 'No Script URL'); return; }
+    setStatus('syncing', 'Syncing...');
+    try {
+      const res = await fetch(scriptUrl, { method: 'GET' });
+      const raw = await res.json();
+
+      if (!Array.isArray(raw) || raw.length < 2) {
+        setStatus('synced', 'Ready');
+        if (weeks.length === 0) renderWeeks();
+        return;
+      }
+
+      const rows = raw.slice(1).filter(r => r[0] !== '' && r[0] !== undefined);
+      const weekMap = {};
+      rows.forEach(row => {
+        const [weekId, day, vix, note, niftyImg, result, weekNote] = row;
+        if (!weekMap[weekId]) {
+          weekMap[weekId] = { id: weekId, num: Object.keys(weekMap).length + 1, days: {}, weekNote: weekNote || '' };
+          DAYS.forEach(d => weekMap[weekId].days[d] = { vix: '', note: '', niftyImg: null, noTrade: false, result: '' });
+        }
+        if (weekMap[weekId].days[day]) {
+          weekMap[weekId].days[day].vix = vix || '';
+          weekMap[weekId].days[day].note = note || '';
+          weekMap[weekId].days[day].niftyImg = niftyImg || null;
+          weekMap[weekId].days[day].result = result || '';
+        }
+        if (weekNote) weekMap[weekId].weekNote = weekNote;
+      });
+
+      const sheetsWeeks = Object.values(weekMap);
+
+      if (sheetsWeeks.length > 0) {
+        sheetsWeeks.forEach(sw => {
+          const local = weeks.find(w => w.id === sw.id);
+          if (local) {
+            DAYS.forEach(d => {
+              if (!sw.days[d].niftyImg && local.days[d] && local.days[d].niftyImg) {
+                sw.days[d].niftyImg = local.days[d].niftyImg;
+              }
+              if (local.days[d]) {
+                sw.days[d].noTrade = local.days[d].noTrade || false;
+              }
+            });
+            if (!sw.weekNote && local.weekNote) sw.weekNote = local.weekNote;
+          }
+        });
+        weeks = sheetsWeeks;
+        weekCount = weeks.length;
+        saveLocal();
+        renderWeeks();
+      }
+
+      setStatus('synced', '✓ Synced');
+    } catch(err) {
+      setStatus('error', 'Offline — local only');
+      if (weeks.length === 0) renderWeeks();
+    }
+  }
+
+  // ── SAVE TO SHEETS ──
+  async function saveToSheets(weekId, day) {
+    const scriptUrl = localStorage.getItem('ncj_script_url') || '';
+    if (!scriptUrl) return;
+    const week = weeks.find(w => w.id === weekId);
+    if (!week) return;
+    const d = week.days[day];
+    try {
+      await fetch(scriptUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          week: weekId,
+          day: day,
+          vix: d.vix || '',
+          note: d.note || '',
+          niftyImg: d.niftyImg || '',
+          result: d.result || '',
+          noTrade: d.noTrade || false,
+          weekNote: week.weekNote || '',
+        })
+      });
+      setStatus('synced', '✓ Saved');
+    } catch(err) {
+      setStatus('error', 'Save failed — local only');
+    }
+  }
+
+  function saveLocal() {
+    localStorage.setItem('ncj_weeks', JSON.stringify(weeks));
+  }
+
+  function scheduleSave(weekId, day) {
+    saveLocal();
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => saveToSheets(weekId, day), 1500);
+    setStatus('syncing', 'Saving...');
+  }
+
+  // ── ADD WEEK ──
+  function addWeek() {
+    weekCount++;
+    const now = new Date();
+    const weekId = 'NCJ_' + Date.now();
+    const week = { id: weekId, num: 0, weekNote: '', days: {} };
+    DAYS.forEach(d => week.days[d] = { vix: '', note: '', niftyImg: null, noTrade: false, result: '' });
+    weeks.unshift(week);
+    weeks.forEach((w, i) => w.num = weeks.length - i);
+    saveLocal();
+    renderWeeks();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    DAYS.forEach(d => saveToSheets(weekId, d));
+  }
+
+  function removeWeek(weekId) {
+    if (!confirm('Remove this week? Cannot be undone.')) return;
+    weeks = weeks.filter(w => w.id !== weekId);
+    weekCount = weeks.length;
+    weeks.forEach((w, i) => w.num = i + 1);
+    saveLocal();
+    renderWeeks();
+    showToast('Week removed');
+  }
+
+  // ── FILTERS & SEARCH ──
+  function applyFilters() {
+    const q = document.getElementById('search-input').value.toLowerCase();
+    const vixF = document.getElementById('filter-vix').value;
+    const resF = document.getElementById('filter-result').value;
+
+    document.querySelectorAll('.week-row').forEach(row => {
+      const weekId = row.id;
+      const week = weeks.find(w => w.id === weekId);
+      if (!week) return;
+
+      let weekVisible = false;
+      DAYS.forEach(day => {
+        const d = week.days[day] || {};
+        const cell = document.getElementById('cell_' + weekId + '_' + day);
+        if (!cell) return;
+
+        let show = true;
+
+        // search
+        if (q && !(d.note || '').toLowerCase().includes(q) && !(week.weekNote || '').toLowerCase().includes(q)) {
+          show = false;
+        }
+
+        // vix filter
+        if (vixF && show) {
+          const v = parseFloat(d.vix);
+          if (isNaN(v)) { show = false; }
+          else if (vixF === 'calm' && v >= 14) show = false;
+          else if (vixF === 'normal' && (v < 14 || v >= 17)) show = false;
+          else if (vixF === 'high' && (v < 17 || v >= 20)) show = false;
+          else if (vixF === 'danger' && v < 20) show = false;
+        }
+
+        // result filter
+        if (resF && show && d.result !== resF) show = false;
+
+        cell.style.display = show ? '' : 'none';
+        if (show) weekVisible = true;
+      });
+
+      row.style.display = weekVisible ? '' : 'none';
+    });
+  }
+
+  // ── WEEKLY STATS ──
+  function getWeekStats(week) {
+    let tradeDays = 0, profits = 0, losses = 0, bes = 0, vixSum = 0, vixCount = 0;
+    DAYS.forEach(d => {
+      const day = week.days[d] || {};
+      if (day.noTrade) return;
+      tradeDays++;
+      if (day.result === 'profit') profits++;
+      if (day.result === 'loss') losses++;
+      if (day.result === 'be') bes++;
+      const v = parseFloat(day.vix);
+      if (!isNaN(v)) { vixSum += v; vixCount++; }
+    });
+    const avgVix = vixCount > 0 ? (vixSum / vixCount).toFixed(1) : '—';
+    const complete = DAYS.every(d => week.days[d] && (week.days[d].noTrade || week.days[d].niftyImg));
+    return { tradeDays, profits, losses, bes, avgVix, complete };
+  }
+
+  // ── STREAK ──
+  function updateStreak() {
+    let streak = 0;
+    for (let i = weeks.length - 1; i >= 0; i--) {
+      const stats = getWeekStats(weeks[i]);
+      if (stats.complete) streak++;
+      else break;
+    }
+    const badge = document.getElementById('streak-badge');
+    if (streak > 0) {
+      badge.textContent = '🔥 ' + streak + (streak === 1 ? ' week streak' : ' week streak');
+      badge.style.display = '';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  // ── RENDER ──
+  function renderWeeks() {
+    const container = document.getElementById('weeks-container');
+    const loading = document.getElementById('loading-state');
+    if (loading) loading.remove();
+
+    if (weeks.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <span class="empty-big">NCJ</span>
+          <span class="empty-sub">Click "+ Add Week" to start.<br>Upload Nifty 5-min charts. Patterns emerge after 4 weeks.</span>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = weeks.map(w => renderWeekRow(w)).join('');
+    updateStreak();
+    applyFilters();
+  }
+
+  function getVixMeta(val) {
+    const v = parseFloat(val);
+    if (!val || isNaN(v)) return { cls: '', label: '' };
+    if (v < 14) return { cls: 'vix-low', label: 'CALM' };
+    if (v < 17) return { cls: 'vix-normal', label: 'OK' };
+    if (v < 20) return { cls: 'vix-high', label: 'HIGH' };
+    return { cls: 'vix-danger', label: 'DANGER' };
+  }
+
+  function renderWeekRow(week) {
+    const stats = getWeekStats(week);
+    const cells = DAYS.map(day => {
+      const d = week.days[day] || {};
+      const vm = getVixMeta(d.vix);
+      const noTrade = d.noTrade ? 'no-trade' : '';
+      const r = d.result || '';
+
+      return `
+      <div class="day-cell ${noTrade}" id="cell_${week.id}_${day}" data-day="${day}">
+        <button class="no-trade-btn" onclick="toggleNoTrade('${week.id}','${day}')">
+          ${d.noTrade ? 'SKIP' : '—'}
+        </button>
+
+        <div class="chart-slot ${d.niftyImg ? 'filled' : ''}" id="slot_${week.id}_${day}">
+          ${d.niftyImg
+            ? `<img src="${d.niftyImg}" alt="Nifty" onclick="openLightbox('${week.id}','${day}')">
+               <button class="remove-img" onclick="event.stopPropagation();removeImg('${week.id}','${day}')">✕</button>`
+            : `<div class="slot-placeholder">
+                 <div class="slot-plus">+</div>
+                 <div class="slot-hint">Nifty Chart</div>
+               </div>`
+          }
+          <input type="file" accept="image/*"
+            onchange="handleUpload(event,'${week.id}','${day}')"
+            onclick="event.stopPropagation()"
+            ${d.niftyImg ? 'style="display:none"' : ''}>
+        </div>
+
+        <div class="vix-row">
+          <span class="vix-label">VIX</span>
+          <input type="number" class="vix-input" placeholder="—" step="0.1"
+            value="${d.vix || ''}"
+            onchange="updateVix('${week.id}','${day}',this.value)">
+          ${vm.label ? `<span class="vix-badge ${vm.cls}">${vm.label}</span>` : ''}
+        </div>
+
+        <div class="result-row">
+          <button class="result-btn ${r==='profit'?'active-profit':''}" onclick="setResult('${week.id}','${day}','profit')">P</button>
+          <button class="result-btn ${r==='loss'?'active-loss':''}" onclick="setResult('${week.id}','${day}','loss')">L</button>
+          <button class="result-btn ${r==='be'?'active-be':''}" onclick="setResult('${week.id}','${day}','be')">BE</button>
+        </div>
+
+        <input type="text" class="note-input"
+          placeholder="one sentence..."
+          value="${(d.note || '').replace(/"/g, '&quot;')}"
+          onchange="updateNote('${week.id}','${day}',this.value)">
+      </div>`;
+    }).join('');
+
+    return `
+    <div class="week-row" id="${week.id}">
+      <div class="week-stats-bar">
+        <div class="week-stat"><span class="week-stat-label">Avg VIX</span><span class="week-stat-val">${stats.avgVix}</span></div>
+        <div class="week-stat"><span class="week-stat-label">Trade days</span><span class="week-stat-val">${stats.tradeDays}</span></div>
+        <div class="week-stat"><span class="week-stat-label" style="color:var(--vix-low)">P</span><span class="week-stat-val">${stats.profits}</span></div>
+        <div class="week-stat"><span class="week-stat-label" style="color:var(--vix-danger)">L</span><span class="week-stat-val">${stats.losses}</span></div>
+        <div class="week-stat"><span class="week-stat-label" style="color:var(--vix-normal)">BE</span><span class="week-stat-val">${stats.bes}</span></div>
+        ${stats.complete ? '<div class="week-stat" style="margin-left:auto;color:var(--accent)">✓ Complete</div>' : ''}
+      </div>
+      <div class="week-note-row">
+        <input type="text" class="week-note-input"
+          placeholder="Week summary — key observation, pattern, lesson..."
+          value="${(week.weekNote || '').replace(/"/g, '&quot;')}"
+          onchange="updateWeekNote('${week.id}',this.value)">
+      </div>
+      <div class="week-label">
+        <div class="week-num">W${week.num}</div>
+        <div class="week-complete-dot ${stats.complete ? 'active' : ''}"></div>
+        <button class="week-delete" onclick="removeWeek('${week.id}')">✕</button>
+      </div>
+      ${cells}
+    </div>`;
+  }
+
+  // ── ACTIONS ──
+  async function handleUpload(event, weekId, day) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const imgbbKey = localStorage.getItem('ncj_imgbb_key') || getKey('ncj_imgbb_key', 'ImgBB API Key', 'Get a free key at imgbb.com/api');
+    if (!imgbbKey) {
+      showToast('Add your ImgBB API key first');
+      setStatus('error', 'No API key');
+      return;
+    }
+    setStatus('syncing', 'Uploading...');
+    const reader = new FileReader();
+    reader.onload = async e => {
+      try {
+        const base64 = e.target.result.split(',')[1];
+        const form = new FormData();
+        form.append('key', imgbbKey);
+        form.append('image', base64);
+        form.append('name', `${weekId}_${day}_${Date.now()}`);
+
+        const res = await fetch('https://api.imgbb.com/1/upload', { method: 'POST', body: form });
+        const result = await res.json();
+
+        if (!result.success) throw new Error(result.error?.message || 'ImgBB upload failed');
+
+        const week = weeks.find(w => w.id === weekId);
+        if (!week) return;
+
+        week.days[day].niftyImg = result.data.url;
+        scheduleSave(weekId, day);
+        renderWeeks();
+        showToast('Chart uploaded to cloud ✓');
+      } catch(err) {
+        console.error(err);
+        setStatus('error', 'Upload failed');
+        showToast('Upload failed: ' + err.message);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removeImg(weekId, day) {
+    const week = weeks.find(w => w.id === weekId);
+    if (!week) return;
+    week.days[day].niftyImg = null;
+    scheduleSave(weekId, day);
+    renderWeeks();
+  }
+
+  function updateVix(weekId, day, val) {
+    const week = weeks.find(w => w.id === weekId);
+    if (!week) return;
+    week.days[day].vix = val;
+    scheduleSave(weekId, day);
+    renderWeeks();
+  }
+
+  function updateNote(weekId, day, val) {
+    const week = weeks.find(w => w.id === weekId);
+    if (!week) return;
+    week.days[day].note = val;
+    scheduleSave(weekId, day);
+  }
+
+  function updateWeekNote(weekId, val) {
+    const week = weeks.find(w => w.id === weekId);
+    if (!week) return;
+    week.weekNote = val;
+    saveLocal();
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => saveToSheets(weekId, DAYS[0]), 1500);
+    setStatus('syncing', 'Saving...');
+  }
+
+  function setResult(weekId, day, result) {
+    const week = weeks.find(w => w.id === weekId);
+    if (!week) return;
+    // Toggle off if clicking same
+    week.days[day].result = week.days[day].result === result ? '' : result;
+    scheduleSave(weekId, day);
+    renderWeeks();
+  }
+
+  function toggleNoTrade(weekId, day) {
+    const week = weeks.find(w => w.id === weekId);
+    if (!week) return;
+    week.days[day].noTrade = !week.days[day].noTrade;
+    scheduleSave(weekId, day);
+    renderWeeks();
+  }
+
+  // ── EXPORT PDF ──
+  function exportPDF() {
+    window.print();
+  }
+
+  // ── LIGHTBOX ──
+  function openLightbox(weekId, day) {
+    const week = weeks.find(w => w.id === weekId);
+    if (!week || !week.days[day].niftyImg) return;
+    document.getElementById('lightbox-img').src = week.days[day].niftyImg;
+    document.getElementById('lightbox').classList.add('open');
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+    document.getElementById('lightbox-img').src = '';
+  }
+
+  // ── KEYBOARD SHORTCUTS ──
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+
+  // ── UI HELPERS ──
+  function setStatus(type, msg) {
+    const el = document.getElementById('sync-status');
+    el.textContent = msg;
+    el.className = 'status ' + type;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function openSettings() {
+    const url = prompt('Google Apps Script URL (leave blank to keep current):', localStorage.getItem('ncj_script_url') || '');
+    if (url !== null && url.trim()) localStorage.setItem('ncj_script_url', url.trim());
+    const key = prompt('ImgBB API Key (leave blank to keep current):', localStorage.getItem('ncj_imgbb_key') || '');
+    if (key !== null && key.trim()) localStorage.setItem('ncj_imgbb_key', key.trim());
+    showToast('Keys saved locally ✓');
+  }
+  function toggleTheme() {
+    const isLight = document.body.classList.toggle('light');
+    localStorage.setItem('ncj_theme', isLight ? 'light' : 'dark');
+    document.getElementById('theme-btn').textContent = isLight ? '🌙 Dark' : '☀ Light';
+  }
+
+  function applyThemeOnLoad() {
+    const saved = localStorage.getItem('ncj_theme');
+    if (saved === 'light') {
+      document.body.classList.add('light');
+      const btn = document.getElementById('theme-btn');
+      if (btn) btn.textContent = '🌙 Dark';
+    }
+  }
+</script>
+
+<style media="print">
+  body { background: #fff !important; color: #000 !important; padding: 1rem !important; }
+  .header-right, .controls, .no-trade-btn, .remove-img,
+  .chart-slot input, .week-delete, .lightbox, .toast { display: none !important; }
+  .grid-wrapper { overflow: visible !important; }
+  .grid-container { min-width: unset !important; }
+  .week-row { page-break-inside: avoid; }
+  .day-cell { border: 1px solid #ccc !important; background: #fff !important; }
+  .week-stats-bar { background: #f5f5f5 !important; border: 1px solid #ccc !important; }
+  .note-input, .week-note-input { color: #000 !important; }
+  .chart-slot img { position: relative !important; width: 100% !important; height: auto !important; }
+</style>
+</body>
+</html>
